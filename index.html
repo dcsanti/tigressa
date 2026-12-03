@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tigressa Purple Paper Doll Studio</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  body { background-color: #16171d; color: #f1f5f9; display: flex; justify-content: center; padding: 16px; min-height: 100vh; }
+  .app-container { width: 100%; max-width: 720px; background: #1e2028; border-radius: 16px; overflow: hidden; box-shadow: 0 20px 45px rgba(0,0,0,0.6); border: 1px solid #2e313d; }
+  
+  /* Stage Area */
+  .stage-wrapper { position: relative; width: 100%; height: 340px; overflow: hidden; transition: background 0.4s ease; }
+  .light-toggle-btn { position: absolute; top: 14px; right: 14px; width: 38px; height: 38px; border-radius: 50%; background: rgba(30, 32, 40, 0.75); border: 1px solid rgba(255,255,255,0.15); color: #e9d5ff; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 20; backdrop-filter: blur(4px); }
+  .light-toggle-btn:hover { background: rgba(124, 58, 237, 0.6); }
+
+  /* Status Bar */
+  .status-bar { display: grid; grid-template-columns: 1fr 1fr; background: #262832; border-top: 1px solid #323544; border-bottom: 1px solid #323544; padding: 10px 16px; text-align: center; }
+  .status-label { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8; font-weight: 700; margin-bottom: 3px; }
+  .status-value { font-size: 13px; font-weight: 600; color: #f8fafc; }
+
+  /* Controls Area */
+  .controls { padding: 16px 20px 22px; display: flex; flex-direction: column; gap: 16px; }
+  .section-title { font-size: 11px; letter-spacing: 0.07em; text-transform: uppercase; color: #94a3b8; font-weight: 700; margin-bottom: 8px; }
+  
+  .btn-row-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .btn-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  
+  .pill-btn { background: #2b2d38; color: #e2e8f0; border: 1px solid #383b4a; border-radius: 999px; padding: 9px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: all 0.2s; text-align: center; }
+  .pill-btn:hover { background: #353846; }
+  .pill-btn.active-blue { background: #3b82f6; border-color: #60a5fa; color: #ffffff; }
+  .pill-btn.active-purple { background: #7c3aed; border-color: #a78bfa; color: #ffffff; }
+  
+  .bed-btn { width: 100%; border-radius: 999px; padding: 10px 16px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid #6d28d9; background: #3b1d6e; color: #ede9fe; transition: all 0.2s; }
+  .bed-btn.sleeping { background: #7c3aed; border-color: #a78bfa; color: #ffffff; }
+
+  .dropdown-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+  .field-group label { display: block; font-size: 11.5px; color: #cbd5e1; margin-bottom: 5px; font-weight: 500; }
+  select { width: 100%; background: #2b2d38; color: #f8fafc; border: 1px solid #3c4050; border-radius: 10px; padding: 9px 12px; font-size: 12.5px; outline: none; cursor: pointer; }
+  select:focus { border-color: #8b5cf6; }
+
+  .bottom-actions { display: grid; grid-template-columns: 1fr 130px; gap: 10px; margin-top: 2px; }
+  .bath-btn { background: #2b2d38; border: 1px solid #3c4050; color: #f8fafc; border-radius: 999px; padding: 10px 16px; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+  .bath-btn.active { background: #6d28d9; border-color: #c084fc; color: #ffffff; }
+  .clear-btn { background: #2b2d38; border: 1px solid #3c4050; color: #cbd5e1; border-radius: 999px; padding: 10px 14px; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+  .clear-btn:hover { background: #3b2d38; border-color: #f87171; color: #fecaca; }
+
+  @keyframes floatZ { 0%, 100% { transform: translateY(0); opacity: 0.85; } 50% { transform: translateY(-6px); opacity: 0.4; } }
+  .zzz { animation: floatZ 2.4s ease-in-out infinite; }
+  @keyframes pulseGlow { 0%, 100% { opacity: 0.85; } 50% { opacity: 0.45; } }
+  .night-glow { animation: pulseGlow 3s ease-in-out infinite; }
+</style>
+</head>
+<body>
+
+<div class="app-container">
+  <div class="stage-wrapper" id="stageWrapper">
+    <button class="light-toggle-btn" id="lightBtn" title="Toggle Lights" onclick="toggleLights()">🌙</button>
+    <svg id="sceneSvg" viewBox="0 0 720 340" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"></svg>
+  </div>
+
+  <div class="status-bar">
+    <div>
+      <div class="status-label">LOCATION</div>
+      <div class="status-value" id="statusLocation">🛏️ Bedroom</div>
+    </div>
+    <div>
+      <div class="status-label">DRESSING UP</div>
+      <div class="status-value" id="statusDoll">Tigressa I</div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div>
+      <div class="section-title">TRAVEL SWITCHER</div>
+      <div class="btn-row-4">
+        <button class="pill-btn active-blue" id="loc-bedroom" onclick="setLocation('bedroom')">🛏️ Bed</button>
+        <button class="pill-btn" id="loc-stage" onclick="setLocation('stage')">🎤 Stage</button>
+        <button class="pill-btn" id="loc-cafe" onclick="setLocation('cafe')">🧋 Café</button>
+        <button class="pill-btn" id="loc-beach" onclick="setLocation('beach')">🌅 Beach</button>
+      </div>
+    </div>
+
+    <div id="bedControlsWrap">
+      <div class="section-title">BED CONTROLS</div>
+      <button class="bed-btn" id="bedBtn" onclick="toggleSleep()">🛌 Sleep in Bed</button>
+    </div>
+
+    <div>
+      <div class="section-title">STAGE VISIBILITY PRESET</div>
+      <div class="btn-row-4">
+        <button class="pill-btn active-purple" id="vis-both" onclick="setVisibility('both')">Show Both</button>
+        <button class="pill-btn" id="vis-tigressa1" onclick="setVisibility('tigressa1')">Only Tigressa I</button>
+        <button class="pill-btn" id="vis-tigress" onclick="setVisibility('tigress')">Only Ate Tigress</button>
+        <button class="pill-btn" id="vis-none" onclick="setVisibility('none')">Hide Both</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title">ACTIVE DOLL TO DRESS</div>
+      <div class="btn-row-2">
+        <button class="pill-btn active-blue" id="sel-tigressa1" onclick="selectDoll('tigressa1')">Tigressa I (Me)</button>
+        <button class="pill-btn" id="sel-tigress" onclick="selectDoll('tigress')">Ate Tigress</button>
+      </div>
+    </div>
+
+    <div class="dropdown-grid">
+      <div class="field-group">
+        <label for="outfitSelect">Costume Outfit</label>
+        <select id="outfitSelect" onchange="updateGear('outfit', this.value)">
+          <option value="starry">✨ Light & Dark Purple Star Dress</option>
+          <option value="dress">💜 Royal Lavender Dress</option>
+          <option value="skirt">🌸 Pastel Lilac Skirt Set</option>
+          <option value="hoodie">🧥 Cozy Violet Hoodie & Shorts</option>
+          <option value="pajamas">🌙 Starry Purple Pajamas</option>
+          <option value="party">🎀 Sparkle Purple Party Dress</option>
+          <option value="gown">👑 Velvet Evening Gown</option>
+          <option value="jumpsuit">⚡ Chic Amethyst Jumpsuit</option>
+          <option value="sweater">🧶 Soft Plum Sweater Set</option>
+          <option value="romper">🦋 Ruffle Orchid Romper</option>
+          <option value="tulle">💫 Galaxy Tulle Ballgown</option>
+          <option value="swimsuit">🩱 Basic Purple Swimsuit (Clear)</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label for="shoesSelect">Purple Shoes</label>
+        <select id="shoesSelect" onchange="updateGear('shoes', this.value)">
+          <option value="starboots">⭐ Starry Purple Boots</option>
+          <option value="sneakers">👟 Lavender Sneakers</option>
+          <option value="boots">👢 Deep Violet Boots</option>
+          <option value="flats">🥿 Lilac Ballet Flats</option>
+          <option value="heels">👠 Sparkle Star Heels</option>
+          <option value="barefoot">Barefoot</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label for="accSelect">Hair Accessory</label>
+        <select id="accSelect" onchange="updateGear('acc', this.value)">
+          <option value="starcrown">👑 Starry Purple Tiara</option>
+          <option value="starclips">⭐ Twin Star Clips</option>
+          <option value="bow">🎀 Lavender Ribbon Bow</option>
+          <option value="pin">🦋 Butterfly Hairpin</option>
+          <option value="none">None</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label for="stickSelect">Lightstick Glow</label>
+        <select id="stickSelect" onchange="updateGear('stick', this.value)">
+          <option value="starstick">🌟 Glowing Star Lightstick</option>
+          <option value="heartstick">💜 Glowing Heart Lightstick</option>
+          <option value="none">None</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="bottom-actions">
+      <button class="bath-btn" id="bathBtn" onclick="toggleBath()">🛁 Bath Mode</button>
+      <button class="clear-btn" onclick="clearLook()">Clear Look</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const state = {
+    location: 'bedroom',
+    lightsOff: false,
+    sleeping: false,
+    visibility: 'both',
+    activeDoll: 'tigressa1',
+    dolls: {
+      tigressa1: {
+        name: 'Tigressa I',
+        hairColor: '#a855f7',
+        hairDark: '#7e22ce',
+        skin: '#fde2c4',
+        outfit: 'starry',
+        shoes: 'starboots',
+        acc: 'starcrown',
+        stick: 'starstick',
+        bath: false
+      },
+      tigress: {
+        name: 'Ate Tigress',
+        hairColor: '#581c87',
+        hairDark: '#3b0764',
+        skin: '#f9d5b0',
+        outfit: 'starry',
+        shoes: 'starboots',
+        acc: 'starclips',
+        stick: 'heartstick',
+        bath: false
+      }
+    }
+  };
+
+  function setLocation(loc) {
+    state.location = loc;
+    if (loc !== 'bedroom') state.sleeping = false;
+    render();
+  }
+
+  function toggleLights() {
+    state.lightsOff = !state.lightsOff;
+    if (state.location === 'bedroom') {
+      state.sleeping = state.lightsOff;
+    }
+    render();
+  }
+
+  function toggleSleep() {
+    if (state.location !== 'bedroom') state.location = 'bedroom';
+    state.sleeping = !state.sleeping;
+    if (state.sleeping) state.lightsOff = true;
+    else state.lightsOff = false;
+    render();
+  }
+
+  function setVisibility(vis) {
+    state.visibility = vis;
+    render();
+  }
+
+  function selectDoll(id) {
+    state.activeDoll = id;
+    render();
+  }
+
+  function updateGear(key, val) {
+    const d = state.dolls[state.activeDoll];
+    d[key] = val;
+    if (key === 'outfit' && val !== 'swimsuit') d.bath = false;
+    render();
+  }
+
+  function toggleBath() {
+    const d = state.dolls[state.activeDoll];
+    d.bath = !d.bath;
+    if (d.bath) {
+      d.outfit = 'swimsuit';
+      d.shoes = 'barefoot';
+      d.stick = 'none';
+    } else {
+      d.outfit = 'starry';
+      d.shoes = 'starboots';
+    }
+    render();
+  }
+
+  function clearLook() {
+    const d = state.dolls[state.activeDoll];
+    d.outfit = 'swimsuit';
+    d.shoes = 'barefoot';
+    d.acc = 'none';
+    d.stick = 'none';
+    d.bath = false;
+    render();
+  }
+
+  function drawBackground() {
+    const dark = state.lightsOff;
+    if (state.location === 'bedroom') {
+      const wall = dark ? '#1b0d33' : '#32175c';
+      const floor = dark ? '#120824' : '#241044';
+      const rug = dark ? '#3b186e' : '#5824a3';
+      return `
+        <rect width="720" height="250" fill="${wall}"/>
+        <rect y="250" width="720" height="90" fill="${floor}"/>
+        <!-- Door on right -->
+        <rect x="475" y="95" width="95" height="155" rx="4" fill="${dark ? '#251245' : '#451d80'}" stroke="#5b28a8" stroke-width="2"/>
+        <circle cx="490" cy="175" r="4" fill="#d8b4fe"/>
+        <!-- Rug -->
+        <ellipse cx="330" cy="285" rx="185" ry="26" fill="${rug}" opacity="0.75"/>
+        <!-- Nightstand & Glowing Moon Nightlight -->
+        <rect x="92" y="195" width="44" height="55" rx="6" fill="${dark ? '#28134a' : '#4c1d95'}"/>
+        <rect x="108" y="183" width="12" height="12" rx="2" fill="#a855f7"/>
+        ${dark ? `<circle cx="114" cy="172" r="36" fill="#c084fc" opacity="0.28" class="night-glow"/>` : ''}
+        <circle cx="114" cy="172" r="11" fill="${dark ? '#f3e8ff' : '#c084fc'}"/>
+        <circle cx="118" cy="169" r="9" fill="${wall}"/>
+        <text x="119" y="169" font-size="8" fill="#fef08a">★</text>
+
+        <!-- Cozy Purple Bed -->
+        <rect x="155" y="145" width="235" height="105" rx="12" fill="${dark ? '#31155c' : '#5b21b6'}"/>
+        <rect x="165" y="155" width="215" height="82" rx="8" fill="${dark ? '#431d7a' : '#7c3aed'}"/>
+        <!-- Pillows -->
+        <rect x="176" y="164" width="60" height="32" rx="10" fill="#e9d5ff"/>
+        <rect x="246" y="164" width="60" height="32" rx="10" fill="#e9d5ff"/>
+        <rect x="316" y="164" width="54" height="32" rx="10" fill="#d8b4fe"/>
+        <!-- Mattress front -->
+        <rect x="155" y="210" width="235" height="32" rx="6" fill="${dark ? '#4c1d95' : '#8b5cf6'}"/>
+
+        <!-- Clean Purple Food Treats on Floor Mat -->
+        <rect x="320" y="276" width="14" height="10" rx="2" fill="#e9d5ff"/>
+        <line x1="322" y1="279" x2="332" y2="279" stroke="#7c3aed" stroke-width="1.5"/>
+        <line x1="322" y1="283" x2="332" y2="283" stroke="#7c3aed" stroke-width="1.5"/>
+        <!-- Taro Boba Cup -->
+        <polygon points="354,262 366,262 364,284 356,284" fill="#d8b4fe"/>
+        <line x1="362" y1="254" x2="360" y2="262" stroke="#f0abfc" stroke-width="2.5"/>
+        <!-- Ube Cake Slice -->
+        <ellipse cx="395" cy="282" rx="16" ry="7" fill="#4c1d95"/>
+        <polygon points="385,280 405,280 398,268" fill="#c084fc"/>
+        <!-- Lavender Ice Cream -->
+        <polygon points="424,274 434,274 429,288" fill="#f5d0fe"/>
+        <circle cx="429" cy="270" r="7" fill="#a855f7"/>
+      `;
+    } else if (state.location === 'stage') {
+      return `
+        <defs>
+          <linearGradient id="stageBg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#180830"/>
+            <stop offset="100%" stop-color="#3b0764"/>
+          </linearGradient>
+        </defs>
+        <rect width="720" height="255" fill="url(#stageBg)"/>
+        <rect y="255" width="720" height="85" fill="#240b47"/>
+        <!-- Spotlights -->
+        <polygon points="180,0 110,260 280,260" fill="#c084fc" opacity="0.14"/>
+        <polygon points="540,0 440,260 610,260" fill="#e879f9" opacity="0.14"/>
+        <!-- Stage Banner -->
+        <rect x="210" y="28" width="300" height="42" rx="21" fill="#4c1d95" stroke="#c084fc" stroke-width="2"/>
+        <text x="360" y="54" text-anchor="middle" fill="#f3e8ff" font-size="15" font-weight="bold" letter-spacing="2">★ PURPLE STAR CONCERT ★</text>
+        <!-- Speakers -->
+        <rect x="65" y="140" width="54" height="115" rx="8" fill="#1e0b3b" stroke="#7e22ce" stroke-width="2"/>
+        <circle cx="92" cy="175" r="15" fill="#581c87"/><circle cx="92" cy="222" r="19" fill="#581c87"/>
+        <rect x="601" y="140" width="54" height="115" rx="8" fill="#1e0b3b" stroke="#7e22ce" stroke-width="2"/>
+        <circle cx="628" cy="175" r="15" fill="#581c87"/><circle cx="628" cy="222" r="19" fill="#581c87"/>
+        <!-- Microphones -->
+        <line x1="250" y1="185" x2="250" y2="265" stroke="#d8b4fe" stroke-width="3"/>
+        <circle cx="250" cy="182" r="6" fill="#f0abfc"/>
+        <line x1="470" y1="185" x2="470" y2="265" stroke="#d8b4fe" stroke-width="3"/>
+        <circle cx="470" cy="182" r="6" fill="#f0abfc"/>
+      `;
+    } else if (state.location === 'cafe') {
+      return `
+        <rect width="720" height="250" fill="#3b186e"/>
+        <rect y="250" width="720" height="90" fill="#28104a"/>
+        <!-- Window -->
+        <rect x="90" y="45" width="160" height="110" rx="12" fill="#581c87" stroke="#c084fc" stroke-width="3"/>
+        <text x="170" y="95" text-anchor="middle" fill="#f3e8ff" font-size="14" font-weight="bold">💜 PURPLE CAFÉ 💜</text>
+        <!-- Cafe Table & Treats -->
+        <rect x="460" y="195" width="140" height="12" rx="6" fill="#a855f7"/>
+        <rect x="524" y="207" width="12" height="55" fill="#7e22ce"/>
+        <ellipse cx="530" cy="262" rx="35" ry="7" fill="#581c87"/>
+        <!-- Treats on table -->
+        <circle cx="495" cy="187" r="8" fill="#e879f9"/>
+        <circle cx="512" cy="187" r="8" fill="#c084fc"/>
+        <rect x="548" y="173" width="16" height="22" rx="3" fill="#e9d5ff"/>
+        <line x1="558" y1="163" x2="556" y2="173" stroke="#9333ea" stroke-width="2.5"/>
+      `;
+    } else {
+      // Sunset Beach
+      return `
+        <defs>
+          <linearGradient id="sunsetSky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#2e1065"/>
+            <stop offset="55%" stop-color="#7e22ce"/>
+            <stop offset="100%" stop-color="#e879f9"/>
+          </linearGradient>
+        </defs>
+        <rect width="720" height="195" fill="url(#sunsetSky)"/>
+        <circle cx="520" cy="155" r="44" fill="#fae8ff" opacity="0.85"/>
+        <!-- Purple Ocean -->
+        <rect y="195" width="720" height="55" fill="#581c87"/>
+        <path d="M0,210 Q180,200 360,210 T720,210" fill="none" stroke="#d8b4fe" stroke-width="2" opacity="0.5"/>
+        <!-- Lavender Sand -->
+        <rect y="250" width="720" height="90" fill="#c4b5fd"/>
+        <ellipse cx="360" cy="252" rx="380" ry="12" fill="#ddd6fe"/>
+      `;
+    }
+  }
+
+  function drawDollStanding(doll, cx, baseY) {
+    const headY = baseY - 118;
+    // Back hair strictly behind head
+    let svg = `<g>`;
+    svg += `<rect x="${cx - 24}" y="${headY - 12}" width="48" height="68" rx="22" fill="${doll.hairColor}"/>`;
+
+    // Legs & Arms
+    svg += `<rect x="${cx - 12}" y="${baseY - 46}" width="9" height="42" rx="4.5" fill="${doll.skin}"/>`;
+    svg += `<rect x="${cx + 3}" y="${baseY - 46}" width="9" height="42" rx="4.5" fill="${doll.skin}"/>`;
+    svg += `<rect x="${cx - 23}" y="${baseY - 88}" width="8" height="36" rx="4" fill="${doll.skin}"/>`;
+    svg += `<rect x="${cx + 15}" y="${baseY - 88}" width="8" height="36" rx="4" fill="${doll.skin}"/>`;
+
+    // Torso / Outfit
+    const topY = baseY - 92;
+    if (doll.outfit === 'swimsuit') {
+      svg += `<rect x="${cx - 14}" y="${topY}" width="28" height="48" rx="8" fill="#9333ea"/>`;
+    } else if (doll.outfit === 'starry') {
+      svg += `<polygon points="${cx-15},${topY} ${cx+15},${topY} ${cx+26},${baseY-34} ${cx-26},${baseY-34}" fill="#6d28d9"/>`;
+      svg += `<polygon points="${cx-15},${topY} ${cx+15},${topY} ${cx+19},${topY+22} ${cx-19},${topY+22}" fill="#c084fc"/>`;
+      svg += `<text x="${cx-12}" y="${baseY-42}" font-size="9" fill="#fef08a">★</text>`;
+      svg += `<text x="${cx+3}" y="${baseY-50}" font-size="8" fill="#fae8ff">✦</text>`;
+      svg += `<text x="${cx-3}" y="${baseY-38}" font-size="7" fill="#fef08a">★</text>`;
+    } else if (doll.outfit === 'hoodie') {
+      svg += `<rect x="${cx - 16}" y="${topY}" width="32" height="30" rx="8" fill="#8b5cf6"/>`;
+      svg += `<rect x="${cx - 14}" y="${topY + 28}" width="28" height="18" rx="4" fill="#4c1d95"/>`;
+    } else if (doll.outfit === 'pajamas') {
+      svg += `<rect x="${cx - 15}" y="${topY}" width="30" height="48" rx="7" fill="#a855f7"/>`;
+      svg += `<circle cx="${cx-5}" cy="${topY+14}" r="2.5" fill="#fef08a"/><circle cx="${cx+6}" cy="${topY+28}" r="2.5" fill="#fef08a"/>`;
+    } else if (doll.outfit === 'gown' || doll.outfit === 'tulle') {
+      svg += `<polygon points="${cx-15},${topY} ${cx+15},${topY} ${cx+30},${baseY-24} ${cx-30},${baseY-24}" fill="#581c87"/>`;
+      svg += `<rect x="${cx-14}" y="${topY}" width="28" height="18" rx="5" fill="#9333ea"/>`;
+    } else if (doll.outfit === 'jumpsuit' || doll.outfit === 'romper') {
+      svg += `<rect x="${cx - 15}" y="${topY}" width="30" height="48" rx="6" fill="#7c3aed"/>`;
+      svg += `<line x1="${cx}" y1="${topY+24}" x2="${cx}" y2="${baseY-44}" stroke="#4c1d95" stroke-width="2"/>`;
+    } else {
+      // Dress / Skirt / Party / Sweater
+      svg += `<polygon points="${cx-15},${topY} ${cx+15},${topY} ${cx+24},${baseY-38} ${cx-24},${baseY-38}" fill="#9333ea"/>`;
+      svg += `<rect x="${cx-14}" y="${topY}" width="28" height="18" rx="5" fill="#c084fc"/>`;
+    }
+
+    // Shoes
+    if (doll.shoes !== 'barefoot') {
+      const shoeCol = doll.shoes === 'sneakers' ? '#e9d5ff' : (doll.shoes === 'heels' ? '#f0abfc' : '#6b21a8');
+      const shoeH = (doll.shoes === 'starboots' || doll.shoes === 'boots') ? 13 : 7;
+      svg += `<rect x="${cx - 13}" y="${baseY - shoeH}" width="11" height="${shoeH}" rx="3" fill="${shoeCol}"/>`;
+      svg += `<rect x="${cx + 2}" y="${baseY - shoeH}" width="11" height="${shoeH}" rx="3" fill="${shoeCol}"/>`;
+    }
+
+    // Head (strictly on top of back hair!)
+    svg += `<circle cx="${cx}" cy="${headY}" r="20" fill="${doll.skin}"/>`;
+    // Neat Bangs above eyes
+    svg += `<path d="M${cx-19},${headY-6} Q${cx},${headY-25} ${cx+19},${headY-6} Q${cx+8},${headY-12} ${cx},${headY-8} Q${cx-8},${headY-12} ${cx-19},${headY-6} Z" fill="${doll.hairColor}"/>`;
+    // Clear Eyes & Smile
+    svg += `<circle cx="${cx - 7}" cy="${headY + 1}" r="2.5" fill="#1e1b4b"/>`;
+    svg += `<circle cx="${cx + 7}" cy="${headY + 1}" r="2.5" fill="#1e1b4b"/>`;
+    svg += `<circle cx="${cx - 11}" cy="${headY + 5}" r="2.5" fill="#f472b6" opacity="0.55"/>`;
+    svg += `<circle cx="${cx + 11}" cy="${headY + 5}" r="2.5" fill="#f472b6" opacity="0.55"/>`;
+    svg += `<path d="M${cx - 4},${headY + 7} Q${cx},${headY + 11} ${cx + 4},${headY + 7}" fill="none" stroke="#831843" stroke-width="1.8" stroke-linecap="round"/>`;
+
+    // Hair Accessory
+    if (doll.acc === 'starcrown') {
+      svg += `<polygon points="${cx-10},${headY-18} ${cx-5},${headY-26} ${cx},${headY-20} ${cx+5},${headY-26} ${cx+10},${headY-18}" fill="#fef08a" stroke="#a855f7" stroke-width="1"/>`;
+    } else if (doll.acc === 'starclips') {
+      svg += `<text x="${cx-18}" y="${headY-9}" font-size="10" fill="#fef08a">★</text>`;
+      svg += `<text x="${cx+9}" y="${headY-9}" font-size="10" fill="#fef08a">★</text>`;
+    } else if (doll.acc === 'bow') {
+      svg += `<polygon points="${cx-10},${headY-20} ${cx},${headY-16} ${cx-10},${headY-12}" fill="#e879f9"/>`;
+      svg += `<polygon points="${cx+10},${headY-20} ${cx},${headY-16} ${cx+10},${headY-12}" fill="#e879f9"/>`;
+    } else if (doll.acc === 'pin') {
+      svg += `<circle cx="${cx+13}" cy="${headY-11}" r="4" fill="#d8b4fe"/>`;
+    }
+
+    // Lightstick
+    if (doll.stick !== 'none' && !doll.bath) {
+      const lx = cx + 21;
+      const ly = baseY - 68;
+      svg += `<circle cx="${lx}" cy="${ly-14}" r="14" fill="#e879f9" opacity="0.35"/>`;
+      svg += `<rect x="${lx-2}" y="${ly-8}" width="4" height="16" rx="2" fill="#f3e8ff"/>`;
+      svg += `<text x="${lx-8}" y="${ly-8}" font-size="16" fill="#f0abfc">${doll.stick === 'starstick' ? '★' : '💜'}</text>`;
+    }
+
+    // Bath Bubbles
+    if (doll.bath) {
+      svg += `
+        <circle cx="${cx-14}" cy="${baseY-58}" r="11" fill="#e9d5ff" opacity="0.9"/>
+        <circle cx="${cx+12}" cy="${baseY-62}" r="12" fill="#d8b4fe" opacity="0.9"/>
+        <circle cx="${cx}" cy="${baseY-52}" r="13" fill="#f3e8ff" opacity="0.95"/>
+        <circle cx="${cx-8}" cy="${baseY-72}" r="9" fill="#e9d5ff" opacity="0.85"/>
+        <circle cx="${cx+10}" cy="${baseY-75}" r="8" fill="#f3e8ff" opacity="0.85"/>
+      `;
+    }
+
+    // Name Tag
+    svg += `<text x="${cx}" y="${baseY + 18}" text-anchor="middle" fill="#e9d5ff" font-size="11" font-weight="600">${doll.name}</text>`;
+    svg += `</g>`;
+    return svg;
+  }
+
+  function drawDollsSleeping(show1, show2) {
+    let svg = `<g>`;
+    // Draw horizontal lying-down dolls on the bed pillows under the purple blanket!
+    const drawLying = (doll, headX, headY) => {
+      let s = `<g>`;
+      // Pillow hair behind head
+      s += `<rect x="${headX - 24}" y="${headY - 22}" width="65" height="44" rx="20" fill="${doll.hairColor}"/>`;
+      // Head
+      s += `<circle cx="${headX}" cy="${headY}" r="19" fill="${doll.skin}"/>`;
+      // Bangs
+      s += `<path d="M${headX-6},${headY-18} Q${headX-23},${headY} ${headX-6},${headY+18} Q${headX-12},${headY+6} ${headX-9},${headY} Q${headX-12},${headY-6} ${headX-6},${headY-18} Z" fill="${doll.hairColor}"/>`;
+      // Closed sleeping eyes & peaceful smile
+      s += `<path d="M${headX-1},${headY-8} Q${headX+3},${headY-5} ${headX-1},${headY-2}" fill="none" stroke="#1e1b4b" stroke-width="1.8" stroke-linecap="round"/>`;
+      s += `<path d="M${headX-1},${headY+2} Q${headX+3},${headY+5} ${headX-1},${headY+8}" fill="none" stroke="#1e1b4b" stroke-width="1.8" stroke-linecap="round"/>`;
+      s += `<path d="M${headX+7},${headY-3} Q${headX+10},${headY} ${headX+7},${headY+3}" fill="none" stroke="#831843" stroke-width="1.6" stroke-linecap="round"/>`;
+      // Floating Zzz
+      s += `<text x="${headX - 10}" y="${headY - 24}" fill="#e9d5ff" font-size="12" font-weight="bold" class="zzz">z</text>`;
+      s += `<text x="${headX}" y="${headY - 33}" fill="#d8b4fe" font-size="14" font-weight="bold" class="zzz">Z</text>`;
+      s += `</g>`;
+      return s;
+    };
+
+    if (show1) svg += drawLying(state.dolls.tigressa1, 205, 178);
+    if (show2) svg += drawLying(state.dolls.tigress, 276, 178);
+
+    // Purple Blanket pulled over their bodies horizontally!
+    svg += `<rect x="225" y="160" width="155" height="52" rx="10" fill="#9333ea" stroke="#c084fc" stroke-width="2"/>`;
+    svg += `<rect x="225" y="160" width="16" height="52" rx="4" fill="#d8b4fe"/>`;
+    svg += `<text x="305" y="190" text-anchor="middle" fill="#f3e8ff" font-size="11" font-weight="600">Sweet Purple Dreams 💜</text>`;
+    svg += `</g>`;
+    return svg;
+  }
+
+  function render() {
+    // Update Buttons
+    ['bedroom', 'stage', 'cafe', 'beach'].forEach(loc => {
+      const btn = document.getElementById('loc-' + loc);
+      btn.className = 'pill-btn' + (state.location === loc ? ' active-blue' : '');
+    });
+
+    const locNames = { bedroom: '🛏️ Bedroom', stage: '🎤 Concert Stage', cafe: '🧋 Purple Café', beach: '🌅 Sunset Beach' };
+    document.getElementById('statusLocation').textContent = locNames[state.location];
+    document.getElementById('statusDoll').textContent = state.dolls[state.activeDoll].name;
+
+    document.getElementById('lightBtn').textContent = state.lightsOff ? '☀️' : '🌙';
+
+    const bedWrap = document.getElementById('bedControlsWrap');
+    bedWrap.style.display = state.location === 'bedroom' ? 'block' : 'none';
+    const bedBtn = document.getElementById('bedBtn');
+    bedBtn.textContent = state.sleeping ? '☀️ Wake Up' : '🛌 Sleep in Bed';
+    bedBtn.className = 'bed-btn' + (state.sleeping ? ' sleeping' : '');
+
+    ['both', 'tigressa1', 'tigress', 'none'].forEach(v => {
+      document.getElementById('vis-' + v).className = 'pill-btn' + (state.visibility === v ? ' active-purple' : '');
+    });
+
+    ['tigressa1', 'tigress'].forEach(id => {
+      document.getElementById('sel-' + id).className = 'pill-btn' + (state.activeDoll === id ? ' active-blue' : '');
+    });
+
+    const d = state.dolls[state.activeDoll];
+    document.getElementById('outfitSelect').value = d.outfit;
+    document.getElementById('shoesSelect').value = d.shoes;
+    document.getElementById('accSelect').value = d.acc;
+    document.getElementById('stickSelect').value = d.stick;
+
+    const bathBtn = document.getElementById('bathBtn');
+    bathBtn.className = 'bath-btn' + (d.bath ? ' active' : '');
+
+    // Render SVG Scene
+    let svgContent = drawBackground();
+    const show1 = state.visibility === 'both' || state.visibility === 'tigressa1';
+    const show2 = state.visibility === 'both' || state.visibility === 'tigress';
+
+    if (state.location === 'bedroom' && state.sleeping && (show1 || show2)) {
+      svgContent += drawDollsSleeping(show1, show2);
+    } else {
+      const pos1 = state.location === 'bedroom' ? 235 : 295;
+      const pos2 = state.location === 'bedroom' ? 320 : 425;
+      if (show1) svgContent += drawDollStanding(state.dolls.tigressa1, pos1, 272);
+      if (show2) svgContent += drawDollStanding(state.dolls.tigress, pos2, 272);
+    }
+
+    document.getElementById('sceneSvg').innerHTML = svgContent;
+  }
+
+  render();
+</script>
+</body>
+</html>
